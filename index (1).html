@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ML Platform - Machine Learning Workbench</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif; 
+            background: #f8f9fa;
+            color: #212529;
+        }
+        
+        /* Sidebar Navigation */
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 260px;
+            background: linear-gradient(180deg, #6366f1 0%, #4f46e5 100%);
+            color: white;
+            padding: 24px 0;
+            box-shadow: 4px 0 24px rgba(0,0,0,0.1);
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+        }
+        
+        .sidebar-logo {
+            padding: 0 24px 24px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 24px;
+        }
+        
+        .sidebar-logo h1 {
+            font-size: 24px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+        
+        .nav-menu {
+            list-style: none;
+        }
+        
+        .nav-item {
+            margin-bottom: 4px;
+        }
+        
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 24px;
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            transition: all 0.2s;
+            cursor: pointer;
+            font-size: 15px;
+            border: none;
+            background: none;
+            width: 100%;
+            text-align: left;
+        }
+        
+        .nav-link:hover {
+            background: rgba(255,255,255,0.1);
+            color: white;
+        }
+        
+        .nav-link.active {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            font-weight: 500;
+            border-right: 3px solid white;
+        }
+        
+        .nav-icon {
+            font-size: 18px;
+            width: 24px;
+            text-align: center;
+        }
+        
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            margin-left: 260px;
+        }
+        
+        .content-header {
+            background: white;
+            border-bottom: 1px solid #e5e7eb;
+            padding: 24px 40px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        
+        .content-header h2 {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1f2937;
+        }
+        
+        .content-header p {
+            color: #6b7280;
+            margin-top: 4px;
+            font-size: 14px;
+        }
+        
+        .content-body {
+            padding: 32px 40px;
+        }
+        
+        /* Dashboard Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            border: 1px solid #e5e7eb;
+            transition: all 0.3s;
+        }
+        
+        .stat-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+            transform: translateY(-2px);
+        }
+        
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin-bottom: 16px;
+            color: white;
+        }
+        
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 4px;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            color: #6b7280;
+            font-weight: 500;
+        }
+        
+        /* Cards */
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 28px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            border: 1px solid #e5e7eb;
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        
+        .card-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1f2937;
+        }
+        
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 16px;
+        }
+        
+        /* Buttons */
+        .btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+        }
+        
+        .btn-primary:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .btn-secondary {
+            background: #f3f4f6;
+            color: #374151;
+            border: 1px solid #e5e7eb;
+        }
+        
+        .btn-secondary:hover {
+            background: #e5e7eb;
+        }
+        
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #059669;
+        }
+        
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+        
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #374151;
+        }
+        
+        .input, .select {
+            width: 100%;
+            padding: 11px 14px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.2s;
+            background: white;
+        }
+        
+        .input:focus, .select:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+        
+        /* Upload Zone */
+        .upload-zone {
+            border: 2px dashed #d1d5db;
+            border-radius: 12px;
+            padding: 48px 32px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f9fafb;
+        }
+        
+        .upload-zone:hover {
+            border-color: #6366f1;
+            background: #f5f3ff;
+        }
+        
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+            color: #6366f1;
+        }
+        
+        .upload-text {
+            font-size: 16px;
+            font-weight: 500;
+            color: #374151;
+            margin-bottom: 8px;
+        }
+        
+        .upload-subtext {
+            font-size: 13px;
+            color: #6b7280;
+        }
+        
+        /* Alerts */
+        .alert {
+            padding: 14px 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+        }
+        
+        .alert-error {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+        }
+        
+        .alert-success {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: #166534;
+        }
+        
+        .alert-icon {
+            font-size: 20px;
+        }
+        
+        /* Tables */
+        .table-container {
+            overflow-x: auto;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th, td {
+            padding: 14px 16px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        th {
+            background: #f9fafb;
+            font-weight: 600;
+            font-size: 13px;
+            text-transform: uppercase;
+            color: #6b7280;
+            letter-spacing: 0.5px;
+        }
+        
+        tr:last-child td {
+            border-bottom: none;
+        }
+        
+        tr:hover {
+            background: #f9fafb;
+        }
+        
+        .rank-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        .rank-1 {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        
+        .rank-2 {
+            background: #e5e7eb;
+            color: #374151;
+        }
+        
+        .rank-3 {
+            background: #fce7f3;
+            color: #9f1239;
+        }
+        
+        /* Checkboxes */
+        .checkbox-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 12px;
+        }
+        
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: white;
+        }
+        
+        .checkbox-label:hover {
+            background: #f9fafb;
+            border-color: #6366f1;
+        }
+        
+        .checkbox-label input {
+            cursor: pointer;
+        }
+        
+        /* Spinner */
+        .spinner {
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #6366f1;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 0.8s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Confusion Matrix */
+        .confusion-matrix {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            max-width: 400px;
+            margin: 20px 0;
+        }
+        
+        .cm-cell {
+            padding: 28px;
+            border-radius: 12px;
+            text-align: center;
+        }
+        
+        .cm-tp, .cm-tn {
+            background: #d1fae5;
+            color: #065f46;
+            border: 2px solid #10b981;
+        }
+        
+        .cm-fp, .cm-fn {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 2px solid #ef4444;
+        }
+        
+        .cm-value {
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        
+        .cm-label {
+            font-size: 12px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        /* Auth Container */
+        .auth-container {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .auth-card {
+            background: white;
+            padding: 48px;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 440px;
+            width: 100%;
+        }
+        
+        .auth-logo {
+            width: 72px;
+            height: 72px;
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            border-radius: 50%;
+            margin: 0 auto 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 32px;
+            font-weight: 700;
+        }
+        
+        .auth-title {
+            text-align: center;
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: #1f2937;
+        }
+        
+        .auth-subtitle {
+            text-align: center;
+            color: #6b7280;
+            margin-bottom: 32px;
+            font-size: 14px;
+        }
+        
+        .auth-toggle {
+            text-align: center;
+            margin-top: 24px;
+            font-size: 14px;
+            color: #6b7280;
+        }
+        
+        .auth-toggle button {
+            background: none;
+            border: none;
+            color: #6366f1;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+        
+        /* Data Preview */
+        .data-preview {
+            max-height: 300px;
+            overflow: auto;
+            margin-top: 16px;
+        }
+        
+        /* Badge */
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .badge-success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        
+        .badge-info {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 48px 24px;
+            color: #6b7280;
+        }
+        
+        .empty-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+        
+        .empty-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 8px;
+        }
+        
+        .empty-text {
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script>
+        const { createElement: h, useState, useEffect } = React;
+        const { createRoot } = ReactDOM;
+
+        // ML Models - simplified implementations
+        class LinearRegression {
+            fit(X, y) {
+                const n = X[0].length;
+                this.weights = new Array(n).fill(0);
+                this.bias = 0;
+                for (let e = 0; e < 500; e++) {
+                    let pred = X.map(r => r.reduce((s, v, i) => s + v * this.weights[i], this.bias));
+                    let err = pred.map((p, i) => p - y[i]);
+                    let gW = new Array(n).fill(0);
+                    X.forEach((r, i) => r.forEach((v, j) => gW[j] += err[i] * v));
+                    gW = gW.map(g => g / X.length);
+                    let gB = err.reduce((a, b) => a + b, 0) / X.length;
+                    this.weights = this.weights.map((w, i) => w - 0.01 * gW[i]);
+                    this.bias -= 0.01 * gB;
+                }
+            }
+            predict(X) { return X.map(r => r.reduce((s, v, i) => s + v * this.weights[i], this.bias)); }
+        }
+
+        class LogisticRegression {
+            sigmoid(z) { return z.map(v => 1 / (1 + Math.exp(-v))); }
+            fit(X, y) {
+                const n = X[0].length;
+                this.weights = new Array(n).fill(0);
+                this.bias = 0;
+                for (let e = 0; e < 500; e++) {
+                    let z = X.map(r => r.reduce((s, v, i) => s + v * this.weights[i], this.bias));
+                    let pred = this.sigmoid(z);
+                    let err = pred.map((p, i) => p - y[i]);
+                    let gW = new Array(n).fill(0);
+                    X.forEach((r, i) => r.forEach((v, j) => gW[j] += err[i] * v));
+                    gW = gW.map(g => g / X.length);
+                    let gB = err.reduce((a, b) => a + b, 0) / X.length;
+                    this.weights = this.weights.map((w, i) => w - 0.01 * gW[i]);
+                    this.bias -= 0.01 * gB;
+                }
+            }
+            predict(X) {
+                let z = X.map(r => r.reduce((s, v, i) => s + v * this.weights[i], this.bias));
+                return this.sigmoid(z);
+            }
+            predictClass(X) { return this.predict(X).map(p => p >= 0.5 ? 1 : 0); }
+        }
+
+        class DecisionTree {
+            constructor(maxDepth = 5) { this.maxDepth = maxDepth; }
+            gini(y) {
+                const c = {};
+                y.forEach(v => c[v] = (c[v] || 0) + 1);
+                let sum = 0;
+                Object.values(c).forEach(v => sum += (v / y.length) ** 2);
+                return 1 - sum;
+            }
+            split(X, y, f, t) {
+                const l = [], r = [], ly = [], ry = [];
+                X.forEach((row, i) => {
+                    if (row[f] <= t) { l.push(row); ly.push(y[i]); }
+                    else { r.push(row); ry.push(y[i]); }
+                });
+                return { l, r, ly, ry };
+            }
+            bestSplit(X, y) {
+                let best = { gain: 0 };
+                const curr = this.gini(y);
+                for (let f = 0; f < X[0].length; f++) {
+                    const vals = [...new Set(X.map(r => r[f]))];
+                    vals.forEach(t => {
+                        const { ly, ry } = this.split(X, y, f, t);
+                        if (ly.length === 0 || ry.length === 0) return;
+                        const gain = curr - (ly.length / y.length * this.gini(ly) + ry.length / y.length * this.gini(ry));
+                        if (gain > best.gain) best = { gain, f, t };
+                    });
+                }
+                return best;
+            }
+            buildTree(X, y, depth) {
+                const classes = [...new Set(y)];
+                if (classes.length === 1 || depth >= this.maxDepth) {
+                    const counts = {};
+                    y.forEach(v => counts[v] = (counts[v] || 0) + 1);
+                    return { leaf: true, value: Object.keys(counts).reduce((a, b) => counts[a] > counts[b] ? a : b) };
+                }
+                const { f, t } = this.bestSplit(X, y);
+                if (!f && !t) return { leaf: true, value: y[0] };
+                const { l, r, ly, ry } = this.split(X, y, f, t);
+                return { f, t, left: this.buildTree(l, ly, depth + 1), right: this.buildTree(r, ry, depth + 1) };
+            }
+            fit(X, y) { this.tree = this.buildTree(X, y, 0); }
+            predictOne(x, node = this.tree) {
+                if (node.leaf) return parseFloat(node.value);
+                return x[node.f] <= node.t ? this.predictOne(x, node.left) : this.predictOne(x, node.right);
+            }
+            predict(X) { return X.map(x => this.predictOne(x)); }
+        }
+
+        class RandomForest {
+            constructor(n = 10) { this.n = n; }
+            fit(X, y) {
+                this.trees = [];
+                for (let i = 0; i < this.n; i++) {
+                    const indices = Array.from({ length: X.length }, () => Math.floor(Math.random() * X.length));
+                    const Xb = indices.map(i => X[i]);
+                    const yb = indices.map(i => y[i]);
+                    const tree = new DecisionTree();
+                    tree.fit(Xb, yb);
+                    this.trees.push(tree);
+                }
+            }
+            predict(X) {
+                const preds = this.trees.map(t => t.predict(X));
+                return X.map((_, i) => {
+                    const votes = preds.map(p => p[i]);
+                    const counts = {};
+                    votes.forEach(v => counts[v] = (counts[v] || 0) + 1);
+                    return parseFloat(Object.keys(counts).reduce((a, b) => counts[a] > counts[b] ? a : b));
+                });
+            }
+        }
+
+        class AdaBoost {
+            constructor(n = 50) { this.n = n; }
+            fit(X, y) {
+                this.models = [];
+                this.alphas = [];
+                let w = new Array(X.length).fill(1 / X.length);
+                for (let i = 0; i < this.n; i++) {
+                    const tree = new DecisionTree(1);
+                    tree.fit(X, y);
+                    const pred = tree.predict(X);
+                    const err = pred.reduce((s, p, j) => s + w[j] * (p !== y[j] ? 1 : 0), 0);
+                    if (err >= 0.5) break;
+                    const alpha = 0.5 * Math.log((1 - err) / Math.max(err, 1e-10));
+                    w = w.map((wv, j) => wv * Math.exp(alpha * (pred[j] !== y[j] ? 1 : -1)));
+                    const sum = w.reduce((a, b) => a + b, 0);
+                    w = w.map(wv => wv / sum);
+                    this.models.push(tree);
+                    this.alphas.push(alpha);
+                }
+            }
+            predict(X) {
+                return X.map((x, i) => {
+                    const scores = {};
+                    this.models.forEach((m, j) => {
+                        const p = m.predictOne(x);
+                        scores[p] = (scores[p] || 0) + this.alphas[j];
+                    });
+                    return parseFloat(Object.keys(scores).reduce((a, b) => scores[a] > scores[b] ? a : b));
+                });
+            }
+        }
+
+        class SVM {
+            constructor() { this.gamma = 0.1; this.C = 1.0; }
+            kernel(x1, x2) {
+                const diff = x1.map((v, i) => v - x2[i]);
+                const dist = diff.reduce((s, v) => s + v * v, 0);
+                return Math.exp(-this.gamma * dist);
+            }
+            fit(X, y) {
+                this.X = X;
+                this.y = y.map(v => v === 0 ? -1 : 1);
+                this.alpha = new Array(X.length).fill(0);
+                this.b = 0;
+                for (let e = 0; e < 1000; e++) {
+                    for (let i = 0; i < X.length; i++) {
+                        let pred = this.b;
+                        for (let j = 0; j < X.length; j++) {
+                            pred += this.alpha[j] * this.y[j] * this.kernel(X[i], X[j]);
+                        }
+                        if (this.y[i] * pred < 1) {
+                            this.alpha[i] += 0.01;
+                        }
+                    }
+                }
+            }
+            predict(X) {
+                return X.map(x => {
+                    let pred = this.b;
+                    for (let j = 0; j < this.X.length; j++) {
+                        pred += this.alpha[j] * this.y[j] * this.kernel(x, this.X[j]);
+                    }
+                    return pred >= 0 ? 1 : 0;
+                });
+            }
+        }
+
+        class NeuralNetwork {
+            constructor() { this.hidden = 10; this.lr = 0.01; }
+            relu(x) { return x.map(v => Math.max(0, v)); }
+            sigmoid(x) { return x.map(v => 1 / (1 + Math.exp(-v))); }
+            fit(X, y) {
+                const nin = X[0].length;
+                this.w1 = Array.from({ length: nin }, () => Array.from({ length: this.hidden }, () => Math.random() - 0.5));
+                this.w2 = Array.from({ length: this.hidden }, () => Math.random() - 0.5);
+                this.b1 = new Array(this.hidden).fill(0);
+                this.b2 = 0;
+                for (let e = 0; e < 1000; e++) {
+                    X.forEach((x, i) => {
+                        let h = new Array(this.hidden).fill(0);
+                        for (let j = 0; j < this.hidden; j++) {
+                            for (let k = 0; k < nin; k++) {
+                                h[j] += x[k] * this.w1[k][j];
+                            }
+                            h[j] = Math.max(0, h[j] + this.b1[j]);
+                        }
+                        let out = this.b2;
+                        for (let j = 0; j < this.hidden; j++) {
+                            out += h[j] * this.w2[j];
+                        }
+                        out = 1 / (1 + Math.exp(-out));
+                        const err = out - y[i];
+                        for (let j = 0; j < this.hidden; j++) {
+                            this.w2[j] -= this.lr * err * h[j];
+                            if (h[j] > 0) {
+                                for (let k = 0; k < nin; k++) {
+                                    this.w1[k][j] -= this.lr * err * this.w2[j] * x[k];
+                                }
+                            }
+                        }
+                        this.b2 -= this.lr * err;
+                    });
+                }
+            }
+            predict(X) {
+                return X.map(x => {
+                    let h = new Array(this.hidden).fill(0);
+                    for (let j = 0; j < this.hidden; j++) {
+                        for (let k = 0; k < x.length; k++) {
+                            h[j] += x[k] * this.w1[k][j];
+                        }
+                        h[j] = Math.max(0, h[j] + this.b1[j]);
+                    }
+                    let out = this.b2;
+                    for (let j = 0; j < this.hidden; j++) {
+                        out += h[j] * this.w2[j];
+                    }
+                    return 1 / (1 + Math.exp(-out));
+                });
+            }
+            predictClass(X) { return this.predict(X).map(p => p >= 0.5 ? 1 : 0); }
+        }
+
+        // ROC Curve Component
+        function ROCCurve({ data }) {
+            const w = 400, h = 300, p = 40;
+            const points = data.map(d => `${p + d.fpr * (w - 2 * p)},${h - p - d.tpr * (h - 2 * p)}`).join(' ');
+            return h('svg', { width: w, height: h, style: { border: '1px solid #e5e7eb', borderRadius: '8px', background: 'white' } },
+                h('line', { x1: p, y1: p, x2: p, y2: h - p, stroke: '#d1d5db', strokeWidth: 2 }),
+                h('line', { x1: p, y1: h - p, x2: w - p, y2: h - p, stroke: '#d1d5db', strokeWidth: 2 }),
+                h('line', { x1: p, y1: h - p, x2: w - p, y2: p, stroke: '#e5e7eb', strokeDasharray: '5,5' }),
+                h('polyline', { points, fill: 'none', stroke: '#6366f1', strokeWidth: 2 }),
+                h('text', { x: w / 2, y: h - 5, textAnchor: 'middle', fontSize: 12, fill: '#6b7280' }, 'False Positive Rate'),
+                h('text', { x: 15, y: h / 2, textAnchor: 'middle', fontSize: 12, fill: '#6b7280', transform: `rotate(-90, 15, ${h / 2})` }, 'True Positive Rate')
+            );
+        }
+
+        // Main App Component
+        function MLPlatform() {
+            const [isAuth, setIsAuth] = useState(false);
+            const [isLogin, setIsLogin] = useState(true);
+            const [username, setUsername] = useState('');
+            const [password, setPassword] = useState('');
+            const [email, setEmail] = useState('');
+            const [users, setUsers] = useState([{ username: 'demo', password: 'demo123' }]);
+            const [currentView, setCurrentView] = useState('data');
+            const [dataset, setDataset] = useState(null);
+            const [features, setFeatures] = useState([]);
+            const [target, setTarget] = useState('');
+            const [taskType, setTaskType] = useState('classification');
+            const [models, setModels] = useState([]);
+            const [results, setResults] = useState([]);
+            const [training, setTraining] = useState(false);
+            const [error, setError] = useState('');
+            const [success, setSuccess] = useState('');
+
+            const handleAuth = () => {
+                if (isLogin) {
+                    const user = users.find(u => u.username === username && u.password === password);
+                    if (user) {
+                        setIsAuth(true);
+                        setSuccess('Login successful!');
+                    } else {
+                        setError('Invalid credentials');
+                    }
+                } else {
+                    if (users.find(u => u.username === username)) {
+                        setError('Username already exists');
+                    } else {
+                        setUsers([...users, { username, password, email }]);
+                        setSuccess('Registration successful! Please login.');
+                        setIsLogin(true);
+                    }
+                }
+            };
+
+            const handleFileUpload = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                if (file.name.endsWith('.csv')) {
+                    Papa.parse(file, {
+                        header: true,
+                        dynamicTyping: true,
+                        complete: (result) => {
+                            setDataset(result.data);
+                            setSuccess('File uploaded successfully!');
+                        }
+                    });
+                } else if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const json = XLSX.utils.sheet_to_json(sheet);
+                        setDataset(json);
+                        setSuccess('File uploaded successfully!');
+                    };
+                    reader.readAsArrayBuffer(file);
+                }
+            };
+
+            const handleTrain = () => {
+                if (!dataset || features.length === 0 || !target) {
+                    setError('Please select features and target');
+                    return;
+                }
+
+                setTraining(true);
+                setError('');
+                setTimeout(() => {
+                    const data = dataset.filter(row => features.every(f => row[f] !== null) && row[target] !== null);
+                    const X = data.map(row => features.map(f => parseFloat(row[f]) || 0));
+                    const y = data.map(row => parseFloat(row[target]) || 0);
+                    
+                    const split = Math.floor(X.length * 0.7);
+                    const Xtrain = X.slice(0, split);
+                    const ytrain = y.slice(0, split);
+                    const Xtest = X.slice(split);
+                    const ytest = y.slice(split);
+
+                    const newResults = models.map(m => {
+                        const start = Date.now();
+                        let model;
+                        
+                        switch(m.type) {
+                            case 'linear': model = new LinearRegression(); break;
+                            case 'logistic': model = new LogisticRegression(); break;
+                            case 'tree': model = new DecisionTree(); break;
+                            case 'forest': model = new RandomForest(); break;
+                            case 'adaboost': model = new AdaBoost(); break;
+                            case 'svm': model = new SVM(); break;
+                            case 'nn': model = new NeuralNetwork(); break;
+                        }
+
+                        model.fit(Xtrain, ytrain);
+                        const pred = m.type === 'linear' ? model.predict(Xtest) : 
+                                    (m.type === 'logistic' || m.type === 'nn') ? model.predictClass(Xtest) : 
+                                    model.predict(Xtest);
+                        
+                        const time = Date.now() - start;
+                        
+                        let metrics = {};
+                        if (taskType === 'classification') {
+                            const correct = pred.filter((p, i) => p === ytest[i]).length;
+                            const accuracy = correct / ytest.length;
+                            
+                            const tp = pred.filter((p, i) => p === 1 && ytest[i] === 1).length;
+                            const fp = pred.filter((p, i) => p === 1 && ytest[i] === 0).length;
+                            const fn = pred.filter((p, i) => p === 0 && ytest[i] === 1).length;
+                            const tn = pred.filter((p, i) => p === 0 && ytest[i] === 0).length;
+                            
+                            const precision = tp + fp > 0 ? tp / (tp + fp) : 0;
+                            const recall = tp + fn > 0 ? tp / (tp + fn) : 0;
+                            const f1 = precision + recall > 0 ? 2 * precision * recall / (precision + recall) : 0;
+                            
+                            metrics = { accuracy, precision, recall, f1, confusionMatrix: { tp, tn, fp, fn } };
+                            
+                            if (m.type === 'logistic' || m.type === 'nn') {
+                                const probs = model.predict(Xtest);
+                                const sorted = probs.map((p, i) => ({ p, y: ytest[i] })).sort((a, b) => b.p - a.p);
+                                let rocCurve = [];
+                                let tp = 0, fp = 0;
+                                sorted.forEach(({ p, y }) => {
+                                    if (y === 1) tp++; else fp++;
+                                    rocCurve.push({ fpr: fp / (tn + fp), tpr: tp / (tp + fn) });
+                                });
+                                metrics.rocCurve = rocCurve;
+                                metrics.rocAuc = rocCurve.reduce((s, p, i) => i > 0 ? s + (p.fpr - rocCurve[i-1].fpr) * (p.tpr + rocCurve[i-1].tpr) / 2 : 0, 0);
+                            }
+                        } else {
+                            const mse = pred.reduce((s, p, i) => s + (p - ytest[i]) ** 2, 0) / ytest.length;
+                            const mae = pred.reduce((s, p, i) => s + Math.abs(p - ytest[i]), 0) / ytest.length;
+                            metrics = { mse, mae };
+                        }
+
+                        return { id: Math.random(), name: m.name, type: m.type, metrics, time };
+                    });
+
+                    setResults(newResults);
+                    setTraining(false);
+                    setSuccess('Training completed!');
+                    setCurrentView('results');
+                }, 100);
+            };
+
+            if (!isAuth) {
+                return h('div', { className: 'auth-container' },
+                    h('div', { className: 'auth-card' },
+                        h('div', { className: 'auth-logo' }, '🤖'),
+                        h('h1', { className: 'auth-title' }, isLogin ? 'Welcome Back' : 'Create Account'),
+                        h('p', { className: 'auth-subtitle' }, 
+                            isLogin ? 'Sign in to your ML Platform account' : 'Start your machine learning journey'),
+                        
+                        error && h('div', { className: 'alert alert-error' },
+                            h('span', { className: 'alert-icon' }, '⚠️'),
+                            error
+                        ),
+                        success && h('div', { className: 'alert alert-success' },
+                            h('span', { className: 'alert-icon' }, '✓'),
+                            success
+                        ),
+                        
+                        h('div', { className: 'form-group' },
+                            h('label', { className: 'label' }, 'Username'),
+                            h('input', {
+                                className: 'input',
+                                value: username,
+                                onChange: e => setUsername(e.target.value),
+                                placeholder: 'Enter your username'
+                            })
+                        ),
+                        
+                        !isLogin && h('div', { className: 'form-group' },
+                            h('label', { className: 'label' }, 'Email'),
+                            h('input', {
+                                className: 'input',
+                                type: 'email',
+                                value: email,
+                                onChange: e => setEmail(e.target.value),
+                                placeholder: 'Enter your email'
+                            })
+                        ),
+                        
+                        h('div', { className: 'form-group' },
+                            h('label', { className: 'label' }, 'Password'),
+                            h('input', {
+                                className: 'input',
+                                type: 'password',
+                                value: password,
+                                onChange: e => setPassword(e.target.value),
+                                placeholder: 'Enter your password'
+                            })
+                        ),
+                        
+                        h('button', {
+                            className: 'btn btn-primary',
+                            onClick: handleAuth,
+                            style: { width: '100%', marginTop: '8px' }
+                        }, isLogin ? 'Sign In' : 'Create Account'),
+                        
+                        h('div', { className: 'auth-toggle' },
+                            isLogin ? "Don't have an account? " : 'Already have an account? ',
+                            h('button', {
+                                onClick: () => {
+                                    setIsLogin(!isLogin);
+                                    setError('');
+                                    setSuccess('');
+                                }
+                            }, isLogin ? 'Sign Up' : 'Sign In')
+                        )
+                    )
+                );
+            }
+
+            const stats = [
+                { icon: '📊', label: 'Datasets', value: dataset ? '1' : '0' },
+                { icon: '🤖', label: 'Models', value: models.length },
+                { icon: '🧪', label: 'Experiments', value: results.length },
+                { icon: '✓', label: 'Completed', value: results.length }
+            ];
+
+            return h('div', { className: 'app-container' },
+                h('aside', { className: 'sidebar' },
+                    h('div', { className: 'sidebar-logo' },
+                        h('h1', null,
+                            h('div', { className: 'logo-icon' }, '🤖'),
+                            'ML Platform'
+                        )
+                    ),
+                    h('nav', null,
+                        h('ul', { className: 'nav-menu' },
+                            h('li', { className: 'nav-item' },
+                                h('button', {
+                                    className: `nav-link ${currentView === 'dashboard' ? 'active' : ''}`,
+                                    onClick: () => setCurrentView('dashboard')
+                                },
+                                    h('span', { className: 'nav-icon' }, '📊'),
+                                    'Dashboard'
+                                )
+                            ),
+                            h('li', { className: 'nav-item' },
+                                h('button', {
+                                    className: `nav-link ${currentView === 'data' ? 'active' : ''}`,
+                                    onClick: () => setCurrentView('data')
+                                },
+                                    h('span', { className: 'nav-icon' }, '📁'),
+                                    'Datasets'
+                                )
+                            ),
+                            h('li', { className: 'nav-item' },
+                                h('button', {
+                                    className: `nav-link ${currentView === 'models' ? 'active' : ''}`,
+                                    onClick: () => setCurrentView('models')
+                                },
+                                    h('span', { className: 'nav-icon' }, '🤖'),
+                                    'Models'
+                                )
+                            ),
+                            h('li', { className: 'nav-item' },
+                                h('button', {
+                                    className: `nav-link ${currentView === 'train' ? 'active' : ''}`,
+                                    onClick: () => setCurrentView('train')
+                                },
+                                    h('span', { className: 'nav-icon' }, '⚡'),
+                                    'Train'
+                                )
+                            ),
+                            h('li', { className: 'nav-item' },
+                                h('button', {
+                                    className: `nav-link ${currentView === 'results' ? 'active' : ''}`,
+                                    onClick: () => setCurrentView('results')
+                                },
+                                    h('span', { className: 'nav-icon' }, '📈'),
+                                    'Results'
+                                )
+                            )
+                        )
+                    )
+                ),
+                
+                h('main', { className: 'main-content' },
+                    h('div', { className: 'content-header' },
+                        h('h2', null, 
+                            currentView === 'dashboard' ? 'Dashboard' :
+                            currentView === 'data' ? 'Dataset Management' :
+                            currentView === 'models' ? 'Model Selection' :
+                            currentView === 'train' ? 'Train Models' :
+                            'Training Results'
+                        ),
+                        h('p', null,
+                            currentView === 'dashboard' ? 'Overview of your ML experiments' :
+                            currentView === 'data' ? 'Upload and preview your datasets' :
+                            currentView === 'models' ? 'Choose models to train' :
+                            currentView === 'train' ? 'Configure and train your models' :
+                            'View and compare model performance'
+                        )
+                    ),
+                    
+                    h('div', { className: 'content-body' },
+                        error && h('div', { className: 'alert alert-error' },
+                            h('span', { className: 'alert-icon' }, '⚠️'),
+                            error
+                        ),
+                        success && h('div', { className: 'alert alert-success' },
+                            h('span', { className: 'alert-icon' }, '✓'),
+                            success
+                        ),
+                        
+                        currentView === 'dashboard' && h('div', null,
+                            h('div', { className: 'stats-grid' },
+                                stats.map(stat =>
+                                    h('div', { key: stat.label, className: 'stat-card' },
+                                        h('div', { className: 'stat-icon' }, stat.icon),
+                                        h('div', { className: 'stat-value' }, stat.value),
+                                        h('div', { className: 'stat-label' }, stat.label)
+                                    )
+                                )
+                            ),
+                            
+                            h('div', { className: 'card' },
+                                h('h3', { className: 'card-title' }, 'Quick Start'),
+                                h('p', { style: { color: '#6b7280', marginBottom: '20px' } }, 
+                                    'Get started by uploading a dataset and selecting models to train.'),
+                                h('div', { style: { display: 'flex', gap: '12px' } },
+                                    h('button', {
+                                        className: 'btn btn-primary',
+                                        onClick: () => setCurrentView('data')
+                                    }, '📁 Upload Dataset'),
+                                    h('button', {
+                                        className: 'btn btn-secondary',
+                                        onClick: () => setCurrentView('models'),
+                                        disabled: !dataset
+                                    }, '🤖 Select Models')
+                                )
+                            ),
+                            
+                            results.length > 0 && h('div', { className: 'card' },
+                                h('h3', { className: 'card-title', style: { marginBottom: '16px' } }, 
+                                    'Recent Results'),
+                                h('div', { className: 'table-container' },
+                                    h('table', null,
+                                        h('thead', null,
+                                            h('tr', null,
+                                                h('th', null, 'Model'),
+                                                h('th', null, taskType === 'classification' ? 'Accuracy' : 'MSE'),
+                                                h('th', null, 'Time (ms)')
+                                            )
+                                        ),
+                                        h('tbody', null,
+                                            results.slice(0, 3).map(r =>
+                                                h('tr', { key: r.id },
+                                                    h('td', null, r.name),
+                                                    h('td', null, taskType === 'classification' ? 
+                                                        (r.metrics.accuracy * 100).toFixed(1) + '%' :
+                                                        r.metrics.mse.toFixed(4)
+                                                    ),
+                                                    h('td', null, r.time)
+                                                )
+                                            )
+                                        )
+                                    )
+                                )
+                            )
+                        ),
+                        
+                        currentView === 'data' && h('div', { className: 'card' },
+                            h('div', { className: 'card-header' },
+                                h('h3', { className: 'card-title' }, 'Upload Dataset'),
+                                dataset && h('span', { className: 'badge badge-success' }, 
+                                    `${dataset.length} rows loaded`)
+                            ),
+                            
+                            h('div', { className: 'upload-zone', onClick: () => document.getElementById('file').click() },
+                                h('div', { className: 'upload-icon' }, '📁'),
+                                h('div', { className: 'upload-text' }, 
+                                    dataset ? 'Dataset Loaded - Click to upload another' : 'Click to upload dataset'),
+                                h('div', { className: 'upload-subtext' }, 
+                                    'Supports CSV and Excel files (.csv, .xlsx, .xls)'),
+                                h('input', {
+                                    id: 'file',
+                                    type: 'file',
+                                    accept: '.csv,.xlsx,.xls',
+                                    style: { display: 'none' },
+                                    onChange: handleFileUpload
+                                })
+                            ),
+                            
+                            dataset && h('div', { style: { marginTop: '24px' } },
+                                h('h4', { className: 'section-title' }, 'Dataset Preview'),
+                                h('div', { className: 'data-preview' },
+                                    h('div', { className: 'table-container' },
+                                        h('table', null,
+                                            h('thead', null,
+                                                h('tr', null,
+                                                    Object.keys(dataset[0]).map(k =>
+                                                        h('th', { key: k }, k)
+                                                    )
+                                                )
+                                            ),
+                                            h('tbody', null,
+                                                dataset.slice(0, 5).map((row, i) =>
+                                                    h('tr', { key: i },
+                                                        Object.values(row).map((v, j) =>
+                                                            h('td', { key: j }, String(v))
+                                                        )
+                                                    )
+                                                )
+                                            )
+                                        )
+                                    )
+                                )
+                            )
+                        ),
+                        
+                        currentView === 'models' && h('div', null,
+                            h('div', { className: 'card' },
+                                h('h3', { className: 'card-title', style: { marginBottom: '20px' } }, 
+                                    'Configure Features'),
+                                
+                                h('div', { className: 'form-group' },
+                                    h('label', { className: 'label' }, 'Task Type'),
+                                    h('select', {
+                                        className: 'select',
+                                        value: taskType,
+                                        onChange: e => setTaskType(e.target.value)
+                                    },
+                                        h('option', { value: 'classification' }, 'Classification'),
+                                        h('option', { value: 'regression' }, 'Regression')
+                                    )
+                                ),
+                                
+                                dataset && h('div', { className: 'form-group' },
+                                    h('label', { className: 'label' }, 'Target Variable'),
+                                    h('select', {
+                                        className: 'select',
+                                        value: target,
+                                        onChange: e => setTarget(e.target.value)
+                                    },
+                                        h('option', { value: '' }, 'Select target...'),
+                                        Object.keys(dataset[0]).map(k =>
+                                            h('option', { key: k, value: k }, k)
+                                        )
+                                    )
+                                ),
+                                
+                                dataset && target && h('div', { className: 'form-group' },
+                                    h('label', { className: 'label' }, 'Feature Variables'),
+                                    h('div', { className: 'checkbox-group' },
+                                        Object.keys(dataset[0]).filter(k => k !== target).map(col =>
+                                            h('label', { key: col, className: 'checkbox-label' },
+                                                h('input', {
+                                                    type: 'checkbox',
+                                                    checked: features.includes(col),
+                                                    onChange: e => {
+                                                        if (e.target.checked) {
+                                                            setFeatures([...features, col]);
+                                                        } else {
+                                                            setFeatures(features.filter(f => f !== col));
+                                                        }
+                                                    }
+                                                }),
+                                                col
+                                            )
+                                        )
+                                    )
+                                )
+                            ),
+                            
+                            h('div', { className: 'card' },
+                                h('h3', { className: 'card-title', style: { marginBottom: '20px' } }, 
+                                    'Select Models'),
+                                
+                                h('div', { className: 'checkbox-group' },
+                                    ['linear', 'logistic', 'tree', 'forest', 'adaboost', 'svm', 'nn'].map(t => {
+                                        const labels = {
+                                            linear: 'Linear Regression',
+                                            logistic: 'Logistic Regression',
+                                            tree: 'Decision Tree',
+                                            forest: 'Random Forest',
+                                            adaboost: 'AdaBoost',
+                                            svm: 'Support Vector Machine',
+                                            nn: 'Neural Network'
+                                        };
+                                        const checked = models.some(m => m.type === t);
+                                        return h('label', { key: t, className: 'checkbox-label' },
+                                            h('input', {
+                                                type: 'checkbox',
+                                                checked,
+                                                onChange: e => {
+                                                    if (e.target.checked) {
+                                                        setModels([...models, { type: t, name: labels[t] }]);
+                                                    } else {
+                                                        setModels(models.filter(m => m.type !== t));
+                                                    }
+                                                }
+                                            }),
+                                            labels[t]
+                                        );
+                                    })
+                                ),
+                                
+                                h('button', {
+                                    className: 'btn btn-primary',
+                                    onClick: () => setCurrentView('train'),
+                                    disabled: models.length === 0 || features.length === 0 || !target,
+                                    style: { marginTop: '20px', width: '100%' }
+                                }, 'Continue to Training →')
+                            )
+                        ),
+                        
+                        currentView === 'train' && h('div', { className: 'card' },
+                            h('h3', { className: 'card-title', style: { marginBottom: '24px' } }, 
+                                'Training Configuration'),
+                            
+                            h('div', { style: { marginBottom: '24px' } },
+                                h('div', { style: { marginBottom: '12px' } },
+                                    h('strong', null, 'Task Type: '),
+                                    h('span', { className: 'badge badge-info' }, taskType)
+                                ),
+                                h('div', { style: { marginBottom: '12px' } },
+                                    h('strong', null, 'Target Variable: '),
+                                    target
+                                ),
+                                h('div', { style: { marginBottom: '12px' } },
+                                    h('strong', null, 'Features: '),
+                                    features.join(', ')
+                                ),
+                                h('div', null,
+                                    h('strong', null, 'Selected Models: '),
+                                    models.map(m => m.name).join(', ')
+                                )
+                            ),
+                            
+                            h('button', {
+                                className: 'btn btn-success',
+                                disabled: training,
+                                onClick: handleTrain,
+                                style: { 
+                                    width: '100%',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    gap: '8px',
+                                    padding: '14px'
+                                }
+                            },
+                                training && h('span', { className: 'spinner' }),
+                                training ? 'Training Models...' : '⚡ Start Training'
+                            )
+                        ),
+                        
+                        currentView === 'results' && h('div', null,
+                            results.length === 0 ? h('div', { className: 'empty-state' },
+                                h('div', { className: 'empty-icon' }, '📊'),
+                                h('div', { className: 'empty-title' }, 'No results yet'),
+                                h('div', { className: 'empty-text' }, 
+                                    'Train some models to see results here'),
+                                h('button', {
+                                    className: 'btn btn-primary',
+                                    onClick: () => setCurrentView('train'),
+                                    style: { marginTop: '16px' }
+                                }, 'Start Training')
+                            ) : h('div', null,
+                                h('div', { className: 'card' },
+                                    h('h3', { className: 'card-title', style: { marginBottom: '20px' } }, 
+                                        'Model Performance Comparison'),
+                                    h('div', { className: 'table-container' },
+                                        h('table', null,
+                                            h('thead', null,
+                                                h('tr', null,
+                                                    h('th', null, 'Rank'),
+                                                    h('th', null, 'Model'),
+                                                    taskType === 'classification' ?
+                                                        [h('th', { key: 'acc' }, 'Accuracy'),
+                                                         h('th', { key: 'f1' }, 'F1 Score'),
+                                                         h('th', { key: 'auc' }, 'ROC-AUC')] :
+                                                        [h('th', { key: 'mse' }, 'MSE'),
+                                                         h('th', { key: 'mae' }, 'MAE')],
+                                                    h('th', null, 'Time (ms)')
+                                                )
+                                            ),
+                                            h('tbody', null,
+                                                results
+                                                    .sort((a, b) => taskType === 'classification' ?
+                                                        (b.metrics.accuracy - a.metrics.accuracy) :
+                                                        (a.metrics.mse - b.metrics.mse))
+                                                    .map((r, i) =>
+                                                        h('tr', { key: r.id },
+                                                            h('td', null,
+                                                                h('span', {
+                                                                    className: `rank-badge rank-${i + 1}`
+                                                                }, i === 0 ? '🏆' : i + 1)
+                                                            ),
+                                                            h('td', null, h('strong', null, r.name)),
+                                                            taskType === 'classification' ?
+                                                                [h('td', { key: 'acc' }, (r.metrics.accuracy * 100).toFixed(1) + '%'),
+                                                                 h('td', { key: 'f1' }, (r.metrics.f1 * 100).toFixed(1) + '%'),
+                                                                 h('td', { key: 'auc' }, r.metrics.rocAuc ? r.metrics.rocAuc.toFixed(3) : 'N/A')] :
+                                                                [h('td', { key: 'mse' }, r.metrics.mse.toFixed(4)),
+                                                                 h('td', { key: 'mae' }, r.metrics.mae.toFixed(4))],
+                                                            h('td', null, r.time + 'ms')
+                                                        )
+                                                    )
+                                            )
+                                        )
+                                    )
+                                ),
+                                
+                                taskType === 'classification' && results[0] && results[0].metrics.confusionMatrix &&
+                                    h('div', { className: 'card' },
+                                        h('h3', { className: 'card-title', style: { marginBottom: '20px' } }, 
+                                            'Best Model - Confusion Matrix'),
+                                        h('div', { className: 'confusion-matrix' },
+                                            h('div', { className: 'cm-cell cm-tn' },
+                                                h('div', { className: 'cm-value' }, 
+                                                    results.sort((a,b) => b.metrics.accuracy - a.metrics.accuracy)[0].metrics.confusionMatrix.tn),
+                                                h('div', { className: 'cm-label' }, 'True Negative')
+                                            ),
+                                            h('div', { className: 'cm-cell cm-fp' },
+                                                h('div', { className: 'cm-value' }, 
+                                                    results.sort((a,b) => b.metrics.accuracy - a.metrics.accuracy)[0].metrics.confusionMatrix.fp),
+                                                h('div', { className: 'cm-label' }, 'False Positive')
+                                            ),
+                                            h('div', { className: 'cm-cell cm-fn' },
+                                                h('div', { className: 'cm-value' }, 
+                                                    results.sort((a,b) => b.metrics.accuracy - a.metrics.accuracy)[0].metrics.confusionMatrix.fn),
+                                                h('div', { className: 'cm-label' }, 'False Negative')
+                                            ),
+                                            h('div', { className: 'cm-cell cm-tp' },
+                                                h('div', { className: 'cm-value' }, 
+                                                    results.sort((a,b) => b.metrics.accuracy - a.metrics.accuracy)[0].metrics.confusionMatrix.tp),
+                                                h('div', { className: 'cm-label' }, 'True Positive')
+                                            )
+                                        )
+                                    ),
+                                
+                                taskType === 'classification' && results[0] && results[0].metrics.rocCurve &&
+                                    h('div', { className: 'card' },
+                                        h('h3', { className: 'card-title', style: { marginBottom: '20px' } }, 
+                                            `Best Model - ROC Curve`),
+                                        h(ROCCurve, { 
+                                            data: results.sort((a,b) => b.metrics.accuracy - a.metrics.accuracy)[0].metrics.rocCurve 
+                                        })
+                                    )
+                            )
+                        )
+                    )
+                )
+            );
+        }
+
+        const root = createRoot(document.getElementById('root'));
+        root.render(h(MLPlatform));
+        console.log('✅ Enhanced ML Platform loaded successfully!');
+    </script>
+</body>
+</html>
